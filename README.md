@@ -221,17 +221,19 @@ captures are exact. Shared building blocks (SVG, labels, KaTeX, arrows) are in
 [`AGENTS.md`](AGENTS.md).
 
 **Citations** use the author-year style. `cite()` and `citet()` return HTML to put in any text,
-and `references()` builds the references slide in the look of the presentation's theme:
+`footcite()` writes the source of a slide above the footer, and `references()` builds the
+references slide in the look of the presentation's theme:
 
 ```js
-import { cite, citet, references } from "deck/components.js";
+import { cite, citet, footcite, references } from "deck/components.js";
 
 label(root, `Message passing ${cite("kipf2017")}`, 960, 900, 28);   // [Kipf & Welling, 2017]
 bullets(root, [`${citet("grattarola2024")} compare pooling methods`]); // Grattarola et al. (2024)
 cite("kipf2017", "grattarola2024", { page: "p. 3" });                // several works, a page
+footcite(root, "grattarola2024");  // Grattarola et al. (2024). Understanding pooling… IEEE Transactions…
 
 export default function bibliography(root) {      // last slide: every work cited in pages/*.js
-  const { heading, items } = references(root);    // { start, count } to split a long list
+  const { heading, items } = references(root);    // shrinks to fit, { start, count } to split
   const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
   tl.from(heading, { opacity: 0, y: -16, duration: 0.7 });
   tl.from(items, { opacity: 0, y: 16, duration: 0.6, stagger: 0.05 }, "<0.2");

@@ -2,7 +2,7 @@ import { gsap } from "gsap";
 import { loadBibliography } from "./bib.js";
 import { createBibliography } from "./bibliography.js";
 import { createLaser } from "./laser.js";
-import { mountSlide, renderFooter, setPage } from "./mount.js";
+import { mountSlide, renderFooter, setPage, setTotal } from "./mount.js";
 import { createNotes, noteKeys } from "./notes.js";
 import { createOptions } from "./options.js";
 import { createOverview } from "./overview.js";
@@ -50,6 +50,7 @@ export async function startDeck(allSlides, { footer } = {}) {
   const stage = document.querySelector(".stage");
   // Total number of slides, for the themes that show "3 / 17" (CSS `var(--total)`).
   document.documentElement.style.setProperty("--total", `"${allSlides.length}"`);
+  setTotal(allSlides.length);
   const footerNode = footer ? renderFooter(stage, footer) : null;
   const state = { index: -1, step: 0, current: null, tween: null };
   loadStyle("options.css");

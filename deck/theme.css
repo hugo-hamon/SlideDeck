@@ -123,6 +123,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Total number of slides, after the page number ("18 / 23"). */
+.footer .page .total {
+  opacity: 0.6;
+}
+
 .c-blue { color: var(--blue); }
 .c-green { color: var(--green); }
 .c-red { color: var(--red); }
@@ -211,11 +216,22 @@ body {
 .box-green { --c: var(--green); --c-fill: var(--green-fill); }
 .box-red { --c: var(--red); --c-fill: var(--red-fill); }
 
-/* ---------- citations and references slide (components.js: cite, citet, references) ---------- */
+/* ---------- citations and references slide (components.js: cite, citet, footcite, references) ---------- */
 
 .cite, .citet { white-space: nowrap; }
 .cite { color: var(--ink-soft); }
 .cite-missing { color: var(--red); font-weight: 600; }
+
+/* Source line of a slide, just above the footer (footcite). */
+.footcite {
+  position: absolute;
+  left: 120px;
+  right: 120px;
+  bottom: 72px;
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
 
 .references {
   position: absolute;

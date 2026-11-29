@@ -92,6 +92,9 @@ export default function maSlide(root) {      // root : <section> vide, scène 19
 - Citer avec `cite("clé")` → [Kipf & Welling, 2017] ou `citet("clé")` → Kipf & Welling (2017),
   qui renvoient du HTML à placer dans un `label`, une puce ou une `box`. Plusieurs clés et une
   page : `cite("a", "b", { page: "p. 3" })`.
+- Source d'une slide qui présente un article : `footcite(root, "clé")` place la référence
+  courte (auteurs, année, titre, venue) en bas à gauche, au-dessus du pied de page, et renvoie
+  le nœud à animer. Ne pas écrire de référence en texte libre.
 - Appeler `cite()` **dans la fonction de slide**, jamais au niveau du module (constante en haut
   du fichier) : la bibliographie n'est chargée qu'au démarrage. Dans une constante, utiliser une
   fonction fléchée `() => citet("clé")`. Écrire la clé en toutes lettres, sans variable, pour que
@@ -101,8 +104,9 @@ export default function maSlide(root) {      // root : <section> vide, scène 19
   Pour une référence absente, l'ajouter avec `--add <DOI ou arXiv>` ou demander à l'utilisateur.
 - Slide finale : `references(root)` liste toutes les clés citées dans les sources de la
   présentation, triées par auteur puis année, avec le style du thème. Elle renvoie
-  `{ heading, items }` à animer. Liste longue : la répartir sur plusieurs slides avec
-  `{ start, count }`, ou choisir les clés avec `{ keys }`.
+  `{ heading, items }` à animer. La police se réduit (jusqu'à 24 px) pour ne pas déborder sur
+  le pied de page, et une liste encore trop longue est signalée dans la console : la répartir
+  sur plusieurs slides avec `{ start, count }`, ou choisir les clés avec `{ keys }`.
 
 ## 4. Direction artistique
 

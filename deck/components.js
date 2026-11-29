@@ -1,6 +1,6 @@
 import { gsap } from "gsap";
 import katex from "katex";
-import { authorYear, bibliography, escape, fullReference, sortKeys, warnMissing } from "./bib.js";
+import { authorYear, bibliography, escape, fullReference, shortReference, sortKeys, warnMissing } from "./bib.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const px = (value) => (value === undefined ? "" : `${value}px`);
@@ -187,12 +187,29 @@ export function citet(...args) {
 }
 
 /**
+ * Source line at the bottom of the slide, above the footer: the short reference of the
+ * work the slide presents, footcite(root, "ying2018") → Ying et al. (2018). Title. <i>NeurIPS</i>.
+ * Several keys are separated by a dot. Returns the node to animate.
+ */
+export function footcite(root, ...args) {
+  const { keys } = citeArgs(args);
+  const parts = keys.map((key) => {
+    if (!authorYear(key)) warnMissing(key);
+    return shortReference(key);
+  });
+  const node = div(root, "footcite", { html: parts.join(" · ") });
+  node.dataset.cite = keys.join(" ");
+  return node;
+}
+
+/**
  * References slide: a title and the full references, sorted by author then year.
  * By default it lists every key cited in the presentation's sources (pages/*.js).
- * A long list is split over several slides with `start` and `count`.
- * Returns { heading, list, items, total } to animate the items.
+ * The font shrinks (down to 24 px) so that the list ends above `bottom` (px), and a list
+ * still too long is reported in the console: split it over several slides with `start`
+ * and `count`. Returns { heading, list, items, total } to animate the items.
  */
-export function references(root, { keys, title: heading, start = 0, count, x, y, w, size } = {}) {
+export function references(root, { keys, title: heading, start = 0, count, x, y, w, size, fit = true, bottom = 950 } = {}) {
   const all = sortKeys(keys ?? bibliography().cited);
   const shown = all.slice(start, count === undefined ? undefined : start + count);
   const fallback = document.documentElement.lang.startsWith("fr") ? "Références" : "References";
@@ -208,5 +225,24 @@ export function references(root, { keys, title: heading, start = 0, count, x, y,
     list.appendChild(item);
   }
   root.appendChild(list);
+  if (fit) fitReferences(list, bottom);
   return { heading: headingNode, list, items: [...list.children], total: all.length };
+}
+
+/**
+ * Shrinks the list's font (down to 24 px, the minimum text size) until it ends above
+ * `bottom`, so that it never runs over the footer. Beyond that, a warning (reported by
+ * tools/capture.py) asks to split the list with { start, count }.
+ */
+function fitReferences(list, bottom) {
+  // Not laid out (hidden stage): nothing to measure.
+  if (!list.offsetHeight) return;
+  let size = parseFloat(getComputedStyle(list).fontSize);
+  while (list.offsetTop + list.offsetHeight > bottom && size > 24) {
+    size -= 1;
+    list.style.fontSize = px(size);
+  }
+  if (list.offsetTop + list.offsetHeight > bottom) {
+    console.warn(`references(): ${list.children.length} entries do not fit above y = ${bottom}, split them over several slides with { start, count }`);
+  }
 }

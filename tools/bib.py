@@ -28,15 +28,18 @@ COLLECTION = ROOT / "presentations"
 TIMEOUT = 12
 USER_AGENT = "SlideDeck/1.0 (bibliography)"
 
-# cite("a"), cite("a", "b"), citet("a", { page: "p. 3" })…: the string arguments are keys.
-CITE_CALL = re.compile(r"\bcite[tp]?\(([^)]*)\)")
+# cite("a"), cite("a", "b"), citet("a", { page: "p. 3" }), footcite(root, "a")…: the string
+# arguments are keys.
+CITE_CALL = re.compile(r"\b(?:foot)?cite[tp]?\(([^)]*)\)")
 STRING = re.compile(r"""(["'`])([^"'`\n]+?)\1""")
 # The values of an options object ({ page: "p. 3" }) are not keys.
 OPTIONS = re.compile(r"\{[^}]*\}")
 # Top-level function declarations of a page: a citation belongs to the one above it.
 FUNCTION = re.compile(r"^(export\s+)?(default\s+)?(?:async\s+)?function\s*([\w$]*)\s*\(", re.M)
 IMPORT = re.compile(r"""import\s+([\w$\s{},]+?)\s+from\s+["']\./([^"']+)["']""")
-DECK_CITE = re.compile(r"""import\s*\{[^}]*\bcite[tp]?\b[^}]*\}\s*from\s*["']deck/components\.js""")
+DECK_CITE = re.compile(
+    r"""import\s*\{[^}]*\b(?:foot)?cite[tp]?\b[^}]*\}\s*from\s*["']deck/components\.js"""
+)
 KEY = re.compile(r"[^\s,{}()\"'`#%~\\]+")
 
 DOI = re.compile(r"\b(10\.\d{4,9}/[^\s\"'<>{}]+)")

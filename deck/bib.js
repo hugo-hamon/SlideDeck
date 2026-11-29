@@ -146,6 +146,28 @@ export function fullReference(key) {
   return `${who ? `${who} ` : ""}(${year}). ${body}`.replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Short reference for a slide's source line, e.g.
+ * Ying et al. (2018). Hierarchical graph representation learning… <i>NeurIPS</i>.
+ * The venue is the acronym in parentheses of the booktitle or journal when there is one.
+ */
+export function shortReference(key) {
+  const entry = state.byKey.get(key);
+  if (!entry) return `<span class="cite-missing">?${escape(key)}</span>`;
+  const { names: who, year } = authorYear(key);
+  return `${who} (${year}). ${end(rich(entry.title ?? ""))}${venue(entry) ? ` <i>${venue(entry)}</i>.` : ""}`;
+}
+
+/** "ICML", "IEEE Transactions on…", "arXiv:1905.10990" or "". */
+function venue(entry) {
+  const name = entry.journal ?? entry.booktitle ?? "";
+  const acronym = name.match(/\(([^()]*[A-Z][^()]*)\)\s*$/);
+  if (acronym) return escape(acronym[1]);
+  if (name) return rich(name);
+  const arxiv = entry.eprint && /arxiv/i.test(`${entry.archiveprefix ?? ""}${entry.eprinttype ?? ""}${entry.url ?? ""}`);
+  return arxiv ? `arXiv:${escape(entry.eprint)}` : rich(entry.howpublished ?? entry.publisher ?? entry.institution ?? "");
+}
+
 /** "Last, F. M., Last, F. & Last, F.": three names then "et al." beyond five. */
 function authorList(list) {
   const real = list.filter((p) => p.last !== "others");

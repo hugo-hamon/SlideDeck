@@ -57,9 +57,16 @@ export function staticFooter(stage, items, number, context) {
   return node;
 }
 
-/** Page number: padded in the text, raw in `data-n` for the themes that rewrite it. */
+let total = 0;
+/** Number of slides of the presentation, shown after the page number ("18 / 23"). */
+export function setTotal(count) {
+  total = count;
+}
+
+/** Page number "18 / 23": padded in the text, raw in `data-n` for the themes that rewrite it. */
 export function setPage(footer, number) {
   const page = footer.querySelector(".page");
-  page.textContent = String(number).padStart(2, "0");
+  const of = total ? `<span class="total">\u2009/\u2009${total}</span>` : "";
+  page.innerHTML = `${String(number).padStart(2, "0")}${of}`;
   page.dataset.n = number;
 }

@@ -84,3 +84,9 @@
 .footer .where { grid-area: 1 / 3 / 3 / 4; justify-content: center; }
 .footer .context { display: none; }
 .footer .page { min-width: 0; padding: 0; border: 0; color: var(--ink); font-size: 44px; font-weight: 600; }
+
+/* The source line stays left of the title block. */
+.footcite { right: 860px; bottom: 48px; }
+
+/* Sheet number: the total stays small next to the large number. */
+.footer .page .total { font-size: 22px; font-weight: 400; }
