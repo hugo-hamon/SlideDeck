@@ -68,6 +68,45 @@ Eleven templates are available, each previewed live in the dialog: Paper (defaul
 Blueprint, Chalkboard and Nord. A template is a stylesheet in `deck/themes/` that restyles the
 same building blocks (`title`, `cover`, `bullets`, `box` of `deck/components.js`, and the footer).
 
+### Launch from anywhere (Linux)
+
+`tools/slidedeck` starts the server with the `.venv` (no `source` needed) and opens the
+browser. Install it once from the repository:
+
+```bash
+tools/slidedeck --install
+```
+
+This links the command into `~/.local/bin/slidedeck` and adds **SlideDeck** to the
+applications menu. If `~/.local/bin` is not in your `PATH`, the command tells you the line to
+add to `~/.bashrc` or `~/.zshrc`. Then, from any folder:
+
+```bash
+slidedeck                                  # home page, Ctrl+C stops the server
+slidedeck presentations/2026/my_talk       # a presentation, path from the current folder
+slidedeck --port 8001 --no-open            # other port, no browser
+slidedeck --tray                           # no terminal, an icon in the top bar
+```
+
+The applications menu entry uses `--tray`: the server runs in the background, with no
+terminal, and an icon in the top bar (system tray) offers **Open SlideDeck**, **Server log**
+and **Stop the server**, in French or English after the system language. The log is written
+to `~/.local/state/slidedeck/server.log`. The icon uses the system's GTK bindings, present on
+Ubuntu desktops and otherwise installed with:
+
+```bash
+sudo apt install python3-gi gir1.2-ayatanaappindicator3-0.1
+```
+
+On GNOME, the *AppIndicator* extension shows the icon (enabled by default on Ubuntu). On XFCE,
+the panel's *Status Tray* or *Indicator* plugin does.
+
+Launching it again while the server runs just opens the page. The server **restarts by
+itself** when its own code changes (an edit or a `git pull` in `tools/`), and the open slides
+reload once it is back. New code that does not import (a syntax error) is reported in the
+terminal and the running version stays up. The link points to the repository, so moving the
+repository means running `--install` again.
+
 > An internet connection is needed while presenting from the server: GSAP, KaTeX and the
 > EB Garamond font come from a CDN. The HTML export embeds them and works offline.
 
@@ -268,6 +307,7 @@ SlideDeck is designed to be authored with a coding agent (Claude Code, Codex…)
 | Command | What it does |
 | --- | --- |
 | `python3 tools/serve.py [presentation]` | Local server with live reload, home page, notes, feedback and GIF export. |
+| `slidedeck [--tray] [presentation] [--port N] [--no-open]` | The same server from any folder, browser opened, `--tray` for a top bar icon instead of a terminal (`tools/slidedeck --install` once, see [Launch from anywhere](#launch-from-anywhere-linux)). |
 | `python3 tools/new.py presentations/2026/my_talk --title "My talk" [--theme madrid] [--author "…"]` | New presentation from a template (also available from the home page). |
 | `.venv/bin/python tools/capture.py <presentation> [--slide N] [--frames 2]` | One image per step → `.inspection/storyboard.jpg` and `report.json`. |
 | `.venv/bin/python tools/review.py <presentation> [--clear]` | Edit-mode feedback → `.inspection/review/review.md` and annotated captures. |
@@ -282,7 +322,8 @@ deck/            the shared engine
                  options.*, pen.js, laser.js, presenter.js + notes.js, overview.js,
                  export.js (HTML), print.js (PDF), review.* (edit mode), home.*, i18n.js,
                  bib.js + bibliography.js (citations and the b window)
-tools/           serve.py · library.py · capture.py · review.py · gif.py · new.py · bib.py
+tools/           serve.py · slidedeck (launcher) · tray.py (top bar icon) · library.py · capture.py · review.py · gif.py
+                 new.py · bib.py
 templates/       starting point for new presentations
 presentations/   <year>/<name>/ index.html · pages/*.js · assets/ · meta.json · notes.json
                  references.bib (bibliography shared by every presentation)

@@ -1,5 +1,8 @@
 import argparse
+import errno
+import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -7,11 +10,14 @@ import tempfile
 import threading
 import time
 import uuid
+import webbrowser
 import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.error import URLError
 from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.request import urlopen
 
 import bib
 import library
@@ -21,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WATCHED = {".html", ".css", ".js", ".svg", ".json", ".png", ".jpg"}
 POLL_SECONDS = 0.25
 PING_SECONDS = 15
+CODE_POLL_SECONDS = 1.0
 FEEDBACK = "feedback.json"
 NOTES = "notes.json"
 VENV_PYTHON = ROOT / ".venv" / "bin" / "python"
@@ -52,6 +59,69 @@ def latest_change(folders: list[Path], files: tuple[Path, ...] = ()) -> float:
             written, before = SELF_WRITES.get(file, (None, 0.0))
             dates.append(before if date == written else date)
     return max(dates, default=0.0)
+
+
+def server_files() -> list[Path]:
+    """Python files of tools/ loaded by this server (serve.py and the modules it imports)."""
+    tools = ROOT / "tools"
+    files = {
+        Path(module.__file__).resolve()
+        for module in list(sys.modules.values())
+        if getattr(module, "__file__", None)
+    }
+    return sorted(f for f in files if f.parent == tools and f.suffix == ".py")
+
+
+def code_version() -> str:
+    """Short hash of the server's own code: it changes after an edit or a `git pull`."""
+    digest = hashlib.sha1()
+    for file in server_files():
+        digest.update(file.name.encode())
+        digest.update(file.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+VERSION = ""  # set in main(), once every module is imported
+
+
+def code_is_valid() -> bool:
+    """The new code imports without error, so restarting will not kill the server."""
+    check = subprocess.run(
+        [sys.executable, "-c", "import serve"],
+        cwd=ROOT / "tools",
+        capture_output=True,
+        text=True,
+    )
+    if check.returncode != 0:
+        print(check.stderr.strip(), file=sys.stderr, flush=True)
+    return check.returncode == 0
+
+
+def restart_on_change(server: ThreadingHTTPServer) -> None:
+    """Restarts the process with the same arguments when the server's code changes.
+
+    Open pages are told through /__reload: the new server sends another version and the
+    page reloads once it is back. Broken code (syntax error…) keeps the old server running.
+    """
+    rejected = VERSION
+    while True:
+        time.sleep(CODE_POLL_SECONDS)
+        try:
+            version = code_version()
+        except OSError:  # a file being replaced
+            continue
+        if version in (VERSION, rejected):
+            continue
+        time.sleep(CODE_POLL_SECONDS)  # let an editor or git finish writing
+        if code_version() != version:
+            continue
+        if not code_is_valid():
+            print("New server code is broken, keeping the running version.", flush=True)
+            rejected = version
+            continue
+        print("Server code changed, restarting…", flush=True)
+        server.server_close()
+        os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()), *sys.argv[1:]])
 
 
 def project_folder(url: str, suffix: str) -> Path | None:
@@ -186,6 +256,8 @@ class DeckHandler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/__reload":
             self.stream_reload()
+        elif path == "/__version":
+            send_json(self, {"app": "slidedeck", "version": VERSION, "root": str(ROOT)})
         elif path == "/favicon.ico":
             self.path = "/deck/favicon.ico"
             super().do_GET()
@@ -364,6 +436,9 @@ class DeckHandler(SimpleHTTPRequestHandler):
         last = latest_change(self.folders, files)
         quiet = 0.0
         try:
+            # The page remembers it and reloads when a restarted server sends another one.
+            self.wfile.write(f"data: version {VERSION}\n\n".encode())
+            self.wfile.flush()
             while True:
                 time.sleep(POLL_SECONDS)
                 quiet += POLL_SECONDS
@@ -379,11 +454,31 @@ class DeckHandler(SimpleHTTPRequestHandler):
             pass
 
     def log_message(self, format: str, *args: object) -> None:
-        if "/__reload" not in str(args[0]) and "/__export/status" not in str(args[0]):
+        quiet = ("/__reload", "/__export/status", "/__version")
+        if not any(path in str(args[0]) for path in quiet):
             super().log_message(format, *args)
 
 
+def resolve_project(path: Path) -> Path:
+    """Presentation given from the current folder or from the repository root."""
+    project = path.expanduser().resolve() if path.expanduser().exists() else (ROOT / path).resolve()
+    if ROOT not in project.parents or not (project / "index.html").is_file():
+        sys.exit(f"Not a presentation of {ROOT}: {path}")
+    return project
+
+
+def running_server(port: int) -> dict[str, Any] | None:
+    """Details of the SlideDeck server already listening on this port, if it is one."""
+    try:
+        with urlopen(f"http://127.0.0.1:{port}/__version", timeout=2) as response:
+            data = json.loads(response.read())
+    except (URLError, OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get("app") == "slidedeck" else None
+
+
 def main() -> None:
+    global VERSION
     parser = argparse.ArgumentParser(description="Local server with live reload and a home page.")
     parser.add_argument(
         "project",
@@ -392,13 +487,43 @@ def main() -> None:
         help="presentation to open (optional, the home page otherwise)",
     )
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument(
+        "--open",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="open the page in the web browser",
+    )
     args = parser.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), DeckHandler)
-    print(f"Home: http://localhost:{args.port}/", flush=True)
-    if args.project:
-        project = (ROOT / args.project).resolve()
-        print(f"http://localhost:{args.port}/{project.relative_to(ROOT).as_posix()}/", flush=True)
-    server.serve_forever()
+    project = resolve_project(args.project) if args.project else None
+    home = f"http://localhost:{args.port}/"
+    url = f"{home}{project.relative_to(ROOT).as_posix()}/" if project else home
+    VERSION = code_version()
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), DeckHandler)
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE:
+            raise
+        other = running_server(args.port)
+        if other is None:
+            sys.exit(f"Port {args.port} is already used by another program: try --port 8001")
+        if other.get("root") != str(ROOT):
+            sys.exit(f"Port {args.port} serves another SlideDeck ({other.get('root')})")
+        print(f"SlideDeck is already running: {url}", flush=True)
+        if args.open:
+            webbrowser.open(url)
+        return
+    print(f"Home: {home}", flush=True)
+    if project:
+        print(url, flush=True)
+    threading.Thread(target=restart_on_change, args=(server,), daemon=True).start()
+    # Only on the first start: a restart after a code change keeps the open tabs.
+    if args.open and not os.environ.get("SLIDEDECK_RESTARTED"):
+        webbrowser.open(url)
+    os.environ["SLIDEDECK_RESTARTED"] = "1"
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.", flush=True)
 
 
 if __name__ == "__main__":

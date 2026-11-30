@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# SlideDeck launcher, usable from any folder once linked into the PATH (see README).
+#
+#   slidedeck                         home page, opened in the browser
+#   slidedeck path/to/presentation    opens this presentation
+#   slidedeck --port 8001 --no-open   options of tools/serve.py
+#   slidedeck --tray [presentation]   no terminal, a top bar icon stops the server
+#   slidedeck --install               links the command and adds an app menu entry
+set -euo pipefail
+
+root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+
+install() {
+  local bin="${XDG_BIN_HOME:-$HOME/.local/bin}"
+  local apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+  mkdir -p "$bin" "$apps"
+  ln -sfn "$root/tools/slidedeck" "$bin/slidedeck"
+  cat > "$apps/slidedeck.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=SlideDeck
+Comment=Animated scientific presentations
+Exec=$root/tools/slidedeck --tray
+Icon=$root/deck/favicon.svg
+Terminal=false
+StartupNotify=false
+Categories=Office;Presentation;
+DESKTOP
+  echo "Command:   $bin/slidedeck -> $root/tools/slidedeck"
+  echo "App menu:  $apps/slidedeck.desktop"
+  case ":$PATH:" in
+    *":$bin:"*) ;;
+    *) echo "Add $bin to your PATH, e.g. in ~/.bashrc or ~/.zshrc: export PATH=\"$bin:\$PATH\"" ;;
+  esac
+}
+
+if [[ "${1:-}" == "--install" ]]; then
+  install
+  exit 0
+fi
+
+python="$root/.venv/bin/python"
+[[ -x "$python" ]] || python="$(command -v python3)"
+
+if [[ "${1:-}" == "--tray" ]]; then
+  shift
+  # The icon needs the system's GTK bindings, which the .venv does not see.
+  if /usr/bin/python3 -c "import gi; gi.require_version('AyatanaAppIndicator3', '0.1')" 2>/dev/null; then
+    exec /usr/bin/python3 "$root/tools/tray.py" --python "$python" "$@"
+  fi
+  message="Top bar icon unavailable: sudo apt install python3-gi gir1.2-ayatanaappindicator3-0.1"
+  command -v notify-send >/dev/null && notify-send SlideDeck "$message"
+  echo "$message" >&2
+  exit 1
+fi
+
+exec "$python" "$root/tools/serve.py" --open "$@"

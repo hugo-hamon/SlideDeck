@@ -249,6 +249,13 @@ function updateFooter(node, number, html, animate) {
 function liveReload() {
   if (exported() || thumbnail() || location.protocol === "file:") return;
   const source = new EventSource("/__reload");
-  source.onmessage = () => location.reload();
+  // The server sends its version on every connection: another one means it restarted
+  // with new code (edit, git pull), so the page reloads to use it.
+  let version = null;
+  source.onmessage = ({ data }) => {
+    if (!data.startsWith("version ")) location.reload();
+    else if (version !== null && version !== data) location.reload();
+    else version = data;
+  };
   source.onerror = () => source.readyState === EventSource.CLOSED && source.close();
 }
