@@ -142,7 +142,10 @@ move and merge rather than disappear and reappear. The example in
 
 Opens a second window for your own screen: current slide, next step, **speaker notes**, timer
 (starts at the first step forward), clock and progress. Both windows follow each other in both
-directions, including the laser pointer, and it also works with an exported HTML file.
+directions, including the laser pointer and pen strokes, and it also works with an exported
+HTML file. Drag the splitters to share the space between the current slide, the next step and
+the notes (pull the preview up to fold it), and double-click one to restore the default layout,
+which is remembered otherwise.
 
 Notes are typed right there, one per slide, and saved to `<presentation>/notes.json`. They are
 keyed by slide function and occurrence (`planRecap#2`), so a note follows its slide when you
@@ -165,6 +168,7 @@ Made for remote teaching, with nothing on screen but your strokes:
 - a **long press** opens a colour wheel, and releasing on a colour picks it
 - **right click** erases (wheel while right-clicking: eraser size)
 - `Ctrl+Z` undoes and `c` clears the slide, while drawings are kept per slide
+- with the presenter view open, strokes drawn in either window appear in the other one
 
 `l` turns the cursor into a glowing laser dot, mirrored on the projected window when the
 presenter view is open.

@@ -2,7 +2,8 @@
  * Pen for remote teaching (`p` key): write over the slide, with no menu on screen.
  * Left click: draw · wheel: size · long press: colour wheel ·
  * right click: erase (wheel while right-clicking: eraser size).
- * Strokes are kept per slide, as vectors (redrawn on every slide change).
+ * Strokes are kept per slide, as vectors (redrawn on every slide change). Every change is
+ * reported to `onChange`, and `remote()` replays the other window's changes (presenter view).
  */
 import { settings, saveSettings } from "./ui.js";
 
@@ -17,7 +18,7 @@ const LIMITS = { size: [2, 48], eraser: [12, 260] };
 /** Above this diameter (screen px), browsers refuse an image cursor: the ring is drawn by a div. */
 const NATIVE_CURSOR_MAX = 120;
 
-export function createPen(stage) {
+export function createPen(stage, { onChange = () => {} } = {}) {
   const canvas = document.createElement("canvas");
   canvas.className = "pen-layer";
   stage.appendChild(canvas);
@@ -32,10 +33,14 @@ export function createPen(stage) {
 
   const state = { active: false, index: 0, stroke: null, hold: null, start: null, wheelOpen: false, erasing: false };
   const drawings = new Map();
-  const strokes = () => {
-    if (!drawings.has(state.index)) drawings.set(state.index, []);
-    return drawings.get(state.index);
+  /** Stroke being drawn in the other window. */
+  let remoteStroke = null;
+  const strokes = (index = state.index) => {
+    if (!drawings.has(index)) drawings.set(index, []);
+    return drawings.get(index);
   };
+  /** What the other window needs to draw a stroke (no local drawing state). */
+  const portable = ({ erase, color, size, points }) => ({ erase, color, size, points: points.slice() });
 
   // ---------- stage box and canvas resolution ----------
 
@@ -135,6 +140,8 @@ export function createPen(stage) {
       stroke.drawn = true;
       cancelHold();
       strokes().push(stroke);
+      onChange({ op: "begin", index: state.index, stroke: portable(stroke) });
+      stroke.sent = stroke.points.length;
     }
     if (!flush.frame) flush.frame = requestAnimationFrame(flush);
   }
@@ -147,6 +154,14 @@ export function createPen(stage) {
     style(stroke);
     segments(stroke.points, stroke.painted);
     stroke.painted = stroke.points.length;
+    send(stroke);
+  }
+
+  /** Sends the points added since the last message. */
+  function send(stroke) {
+    if (stroke.sent >= stroke.points.length) return;
+    onChange({ op: "extend", index: state.index, size: stroke.size, points: stroke.points.slice(stroke.sent) });
+    stroke.sent = stroke.points.length;
   }
 
   function finish() {
@@ -159,7 +174,11 @@ export function createPen(stage) {
     if (!stroke.drawn) {
       strokes().push(stroke);
       stroke.drawn = true;
+      onChange({ op: "begin", index: state.index, stroke: portable(stroke) });
+      stroke.sent = stroke.points.length;
     }
+    send(stroke);
+    onChange({ op: "end", index: state.index });
     redraw();
   }
 
@@ -229,6 +248,8 @@ export function createPen(stage) {
       begin(event, true);
       state.stroke.drawn = true;
       strokes().push(state.stroke);
+      onChange({ op: "begin", index: state.index, stroke: portable(state.stroke) });
+      state.stroke.sent = 1;
       style(state.stroke);
       dot(state.stroke);
     } else if (event.button === 0) {
@@ -309,11 +330,55 @@ export function createPen(stage) {
     undo() {
       strokes().pop();
       redraw();
+      onChange({ op: "undo", index: state.index });
     },
     clear(all = false) {
       if (all) drawings.clear();
       else drawings.set(state.index, []);
       redraw();
+      onChange({ op: "clear", index: state.index, all });
+    },
+    /** Every slide's strokes, to send to a newly connected window. */
+    snapshot: () => Object.fromEntries([...drawings].filter(([, list]) => list.length).map(([index, list]) => [index, list.map(portable)])),
+    /** Replays a change made in the other window. */
+    remote(message) {
+      const { op, index } = message;
+      const visible = index === state.index;
+      if (op === "begin") {
+        remoteStroke = { ...message.stroke, painted: 1 };
+        strokes(index).push(remoteStroke);
+        if (visible) {
+          style(remoteStroke);
+          if (remoteStroke.points.length === 1) dot(remoteStroke);
+          else segments(remoteStroke.points, 1);
+          remoteStroke.painted = remoteStroke.points.length;
+        }
+      } else if (op === "extend" && remoteStroke) {
+        remoteStroke.size = message.size;
+        remoteStroke.points.push(...message.points);
+        if (visible) {
+          style(remoteStroke);
+          segments(remoteStroke.points, remoteStroke.painted);
+          remoteStroke.painted = remoteStroke.points.length;
+        }
+      } else if (op === "end") {
+        remoteStroke = null;
+        if (visible) redraw();
+      } else if (op === "undo") {
+        strokes(index).pop();
+        if (visible) redraw();
+      } else if (op === "clear") {
+        if (message.all) drawings.clear();
+        else drawings.set(index, []);
+        redraw();
+      } else if (op === "sync") {
+        // Merge: each window keeps its own strokes and takes the slides it has nothing on.
+        const incoming = message.drawings ?? {};
+        for (const [key, list] of Object.entries(incoming)) if (!strokes(Number(key)).length) drawings.set(Number(key), list);
+        const missing = [...drawings].some(([key, list]) => list.length && !incoming[key]?.length);
+        if (message.reply && missing) onChange({ op: "sync", drawings: this.snapshot(), reply: false });
+        redraw();
+      }
     },
     count: () => [...drawings.values()].reduce((n, list) => n + list.length, 0),
   };

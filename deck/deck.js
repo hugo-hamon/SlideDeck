@@ -62,7 +62,7 @@ export async function startDeck(allSlides, { footer } = {}) {
     goto: (index, step) => show(index, step, false),
     onLayout: () => fit(),
   });
-  const pen = createPen(stage);
+  const pen = createPen(stage, { onChange: (message) => presenter.pen(message) });
   const printPdf = async ({ picked, perStep, onProgress }) =>
     (await import("./print.js")).printSlides({ slides, numbers, footer, picked, perStep, onProgress });
   const options = createOptions({ names, current: () => state.index, pen, printPdf });
@@ -80,7 +80,7 @@ export async function startDeck(allSlides, { footer } = {}) {
     },
   };
   const laser = createLaser(stage, { onMove: (x, y, visible) => presenter.laser(x, y, visible) });
-  const presenter = createPresenter({ slides, numbers, names, notes, footer, apply, onLaser: laser.remote });
+  const presenter = createPresenter({ slides, numbers, names, notes, footer, apply, onLaser: laser.remote, pen, onLayout: () => fit() });
 
   // The stage fills the window, minus the edit-mode panel or the presenter view.
   const fit = () => {

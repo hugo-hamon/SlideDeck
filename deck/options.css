@@ -433,18 +433,31 @@ body.laser-on .stage { cursor: none; }
 
 /* ---------- presenter view ---------- */
 
-body.presenter { color: #e8ebf2; font-family: var(--opt-ui); }
+body.presenter { --pr-split: 0.64; color: #e8ebf2; font-family: var(--opt-ui); }
+body.pr-resizing { user-select: none; }
+body.pr-resizing .stage, body.pr-resizing .pr-thumb { pointer-events: none; }
 
 .pr-panel {
   position: fixed;
   top: 20px;
   right: 20px;
   bottom: 96px;
-  width: calc(36% - 30px);
+  left: calc(var(--pr-split) * 100% + 10px);
   display: flex !important;
   flex-direction: column;
-  gap: 18px;
 }
+
+.pr-next { flex: none; overflow: hidden; }
+.pr-next.collapsed .pr-thumb, .pr-next.collapsed .pr-end { display: none; }
+
+/* Splitters: a wide grab zone around a thin line, which lights up on hover and while dragging. */
+.pr-split { position: relative; z-index: 5; flex: none; touch-action: none; }
+.pr-split::after { content: ""; position: absolute; border-radius: 99px; background: rgba(255, 255, 255, 0.08); transition: background 0.15s; }
+.pr-split:hover::after, .pr-split.dragging::after { background: var(--opt-accent); }
+.pr-split-v { position: fixed; top: 20px; bottom: 96px; left: calc(var(--pr-split) * 100% - 10px); width: 20px; display: block !important; cursor: col-resize; }
+.pr-split-v::after { top: 0; bottom: 0; left: 9px; width: 2px; }
+.pr-split-h { height: 18px; cursor: row-resize; }
+.pr-split-h::after { left: 0; right: 0; top: 8px; height: 2px; }
 
 .pr-panel h3 {
   display: flex;
@@ -458,9 +471,9 @@ body.presenter { color: #e8ebf2; font-family: var(--opt-ui); }
 }
 
 .pr-next-label, .pr-status { color: rgba(232, 235, 242, 0.45); letter-spacing: 0; text-transform: none; }
-.pr-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: var(--paper); }
+.pr-thumb { position: relative; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: var(--paper); }
 .pr-end[hidden], .pr-thumb[hidden] { display: none; }
-.pr-end { display: grid; place-items: center; aspect-ratio: 16 / 9; margin: 0; border: 1px dashed rgba(255, 255, 255, 0.2); border-radius: 10px; color: rgba(232, 235, 242, 0.5); }
+.pr-end { display: grid; box-sizing: border-box; place-items: center; aspect-ratio: 16 / 9; margin: 0; border: 1px dashed rgba(255, 255, 255, 0.2); border-radius: 10px; color: rgba(232, 235, 242, 0.5); }
 .pr-notes { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .pr-tools { display: flex; gap: 4px; margin-left: auto; }
 
