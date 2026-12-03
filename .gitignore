@@ -8,3 +8,4 @@ node_modules/
 feedback.json
 export/
 presentations/
+tmp/

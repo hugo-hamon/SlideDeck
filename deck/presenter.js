@@ -42,6 +42,10 @@ export function createPresenter({ slides, numbers, names, notes, footer, apply, 
     } else if (data.deck === "goto" || data.deck === "state") apply.to(data.index, data.step, data.animate);
     else if (data.deck === "laser") onLaser(data.x, data.y, data.visible);
     else if (data.deck === "pen") pen.remote(data);
+    else if (data.deck === "hidden") {
+      notes.setHiddenKeys(data.keys);
+      view?.redraw();
+    }
   });
 
   function post(message) {
@@ -88,6 +92,11 @@ export function createPresenter({ slides, numbers, names, notes, footer, apply, 
     /** Updates the interface without notifying the other window (received navigation). */
     refresh: (index, step, count) => view?.update(index, step, count),
     laser: (x, y, visible) => post({ deck: "laser", x, y, visible }),
+    /** Hidden slides changed in the overview: the other window skips them too. */
+    hidden(keys) {
+      post({ deck: "hidden", keys });
+      view?.redraw();
+    },
     /** Local pen change (stroke, undo, clear): the other window draws it too. */
     pen: (message) => post({ deck: "pen", ...message }),
     /** Stage area in the window (null: the whole window). */
@@ -253,11 +262,15 @@ function buildView({ slides, numbers, names, notes, footer, onLayout }) {
       const w = Math.max(80, Math.round(innerWidth * layout.split) - 30);
       return { x: 20, y: 20, w, h: Math.min(innerHeight - BAR - 30, (w * 9) / 16) };
     },
+    /** Redraws the next-step preview (hidden slides changed). */
+    redraw() {
+      if (state.count) this.update(state.index, state.step, state.count);
+    },
     update(index, step, count) {
       if (!first && (index > state.index || step > state.step) && !state.running && state.elapsed === 0) setRunning(true);
       first = false;
       const changed = index !== state.index || !textarea.value;
-      Object.assign(state, { index, step });
+      Object.assign(state, { index, step, count });
       bar.querySelector(".pr-slide").textContent = `${numbers[index]} / ${numbers.at(-1)}`;
       bar.querySelector(".pr-step").textContent = t("presenter.step", { step: step + 1, steps: count });
       bar.querySelector(".pr-name").textContent = names[index] ? `${names[index]}()` : "";
@@ -265,8 +278,9 @@ function buildView({ slides, numbers, names, notes, footer, onLayout }) {
       if (changed && document.activeElement !== textarea) textarea.value = notes.get(index);
       status.textContent = "";
 
-      // Next: the next step of the same slide, or the first step of the next slide.
-      const [ni, ns] = step + 1 < count ? [index, step + 1] : [index + 1, 0];
+      // Next: the next step of the same slide, or the first step of the next visible slide.
+      let [ni, ns] = step + 1 < count ? [index, step + 1] : [index + 1, 0];
+      while (ni !== index && ni < slides.length && notes.isHidden(ni)) ni++;
       const end = ni >= slides.length;
       panel.querySelector(".pr-end").hidden = !end;
       panel.querySelector(".pr-thumb").hidden = end;

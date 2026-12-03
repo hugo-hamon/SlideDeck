@@ -413,7 +413,7 @@ class DeckHandler(SimpleHTTPRequestHandler):
         except ValueError:
             self.send_error(400)
             return
-        if data.get("slides") or data.get("notes"):
+        if data.get("slides") or data.get("notes") or data.get("hidden"):
             target.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
         else:
             target.unlink(missing_ok=True)

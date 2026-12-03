@@ -68,7 +68,16 @@ export async function startDeck(allSlides, { footer } = {}) {
   const options = createOptions({ names, current: () => state.index, pen, printPdf });
   const notes = createNotes(noteKeys(names));
   const bib = createBibliography();
-  const overview = createOverview({ slides, numbers, names, current: () => state.index, onPick: (index) => go(index, 0, false) });
+  const overview = createOverview({
+    slides, numbers, names,
+    current: () => state.index,
+    onPick: (index) => go(index, 0, false),
+    isHidden: (index) => notes.isHidden(index),
+    onHide: (index, on) => {
+      notes.setHidden(index, on);
+      presenter.hidden(notes.hiddenKeys());
+    },
+  });
   // Navigation received from the other window (presenter ↔ audience): applied without echoing it.
   const apply = {
     current: () => ({ index: state.index, step: state.step, animate: false }),
@@ -129,14 +138,23 @@ export async function startDeck(allSlides, { footer } = {}) {
     history.replaceState(null, "", `#/${index + 1}/${target + 1}`);
   }
 
+  /** Nearest slide not hidden from `index` in direction `dir` (±1), or -1. */
+  function visible(index, dir) {
+    for (let i = index; i >= 0 && i < slides.length; i += dir) if (!notes.isHidden(i)) return i;
+    return -1;
+  }
+
+  // Hidden slides are skipped, though one opened from the overview still plays its steps.
   function next() {
-    if (state.step < state.current.stops.length - 1) show(state.index, state.step + 1, true);
-    else if (state.index < slides.length - 1) show(state.index + 1, 0, true);
+    if (state.step < state.current.stops.length - 1) return show(state.index, state.step + 1, true);
+    const index = visible(state.index + 1, 1);
+    if (index >= 0) show(index, 0, true);
   }
 
   function prev() {
-    if (state.step > 0) show(state.index, state.step - 1, false);
-    else if (state.index > 0) show(state.index - 1, -1, false);
+    if (state.step > 0) return show(state.index, state.step - 1, false);
+    const index = visible(state.index - 1, -1);
+    if (index >= 0) show(index, -1, false);
   }
 
   function fromHash() {
@@ -154,8 +172,8 @@ export async function startDeck(allSlides, { footer } = {}) {
   const actions = {
     next,
     prev,
-    first: () => show(0, 0, false),
-    last: () => show(slides.length - 1, -1, false),
+    first: () => show(Math.max(0, visible(0, 1)), 0, false),
+    last: () => show(Math.max(0, visible(slides.length - 1, -1)), -1, false),
     fullscreen: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
     options: () => options.toggle(),
     pen: () => {

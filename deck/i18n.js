@@ -145,7 +145,9 @@ const STRINGS = {
     "notes.local": "Kept in this browser (no server)",
     // overview, print
     "overview.title": "Overview",
-    "overview.help": "{n} slides · arrows then Enter · Esc to close",
+    "overview.help": "{n} slides · arrows then Enter · h or the eye to hide a slide · Esc to close",
+    "overview.hide": "Hide this slide during the talk (h)",
+    "overview.show": "Show this slide again (h)",
     "print.preparing": "Preparing: slide {slide} ({n}/{total})",
     "print.ready": "{n} page(s): choose “Save as PDF”",
     // guided tour
@@ -328,7 +330,9 @@ const STRINGS = {
     "notes.saved": "Enregistré dans notes.json",
     "notes.local": "Gardé dans ce navigateur (pas de serveur)",
     "overview.title": "Vue d'ensemble",
-    "overview.help": "{n} slides · flèches puis Entrée · Échap pour fermer",
+    "overview.help": "{n} slides · flèches puis Entrée · h ou l'œil pour cacher une slide · Échap pour fermer",
+    "overview.hide": "Cacher cette slide pendant l'exposé (h)",
+    "overview.show": "Afficher à nouveau cette slide (h)",
     "print.preparing": "Préparation : slide {slide} ({n}/{total})",
     "print.ready": "{n} page(s) : choisissez « Enregistrer au format PDF »",
     "tour.count": "{n} sur {total}",

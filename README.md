@@ -158,6 +158,11 @@ insert slides before it.
 Every slide in its final state. Arrows then `Enter`, or a click, jump to a slide, and the
 presenter window follows.
 
+The eye icon on a thumbnail (shown on hover), or `h` on the selected one, hides a slide: it is
+dimmed in the grid and the arrows skip it, in the presenter view too, while a click in the
+overview still opens it. Hidden slides are saved to `notes.json` (`hidden`, same keys as the
+notes) and travel with an HTML export.
+
 ### Pen and laser pointer (`p`, `l`)
 
 <img src="docs/images/pen.png" alt="Pen strokes over a slide and the red laser dot" width="100%">

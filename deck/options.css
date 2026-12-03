@@ -424,12 +424,34 @@ body.laser-on .stage { cursor: none; }
   transition: box-shadow 0.15s, transform 0.15s;
 }
 
-.ov-card span { display: flex; gap: 8px; font: 13px ui-monospace, monospace; }
-.ov-card span b { color: #fff; font-family: var(--opt-ui); }
+.ov-label { display: flex; gap: 8px; font: 13px ui-monospace, monospace; }
+.ov-label b { color: #fff; font-family: var(--opt-ui); }
 .ov-card:hover .ov-thumb { transform: translateY(-2px); }
 .ov-card.current .ov-thumb { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55); }
 .ov-card.selected .ov-thumb { box-shadow: 0 0 0 4px var(--opt-accent), 0 12px 30px rgba(0, 0, 0, 0.4); }
-.ov-card.selected span { color: #fff; }
+.ov-card.selected .ov-label { color: #fff; }
+
+/* Eye icon: shown on hover, always shown on a hidden slide, whose thumbnail is dimmed. */
+.ov-eye {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(15, 18, 26, 0.72);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+.ov-eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ov-eye:hover { background: var(--opt-accent); }
+.ov-card:hover .ov-eye, .ov-card.selected .ov-eye, .ov-card.hidden-slide .ov-eye { opacity: 1; }
+.ov-card.hidden-slide .ov-thumb > :not(.ov-eye) { opacity: 0.3; filter: grayscale(1); }
+.ov-card.hidden-slide .ov-label { text-decoration: line-through; opacity: 0.6; }
 
 /* ---------- presenter view ---------- */
 

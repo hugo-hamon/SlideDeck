@@ -64,8 +64,11 @@ export async function exportHtml({ slides, onProgress = () => {} }) {
   // Tells the engine which slides are kept (original numbering preserved).
   const flag = page.createElement("script");
   let notes = {};
+  let hidden = [];
   try {
-    notes = (await (await fetch(new URL("__notes", base), { cache: "no-store" })).json()).notes ?? {};
+    const data = await (await fetch(new URL("__notes", base), { cache: "no-store" })).json();
+    notes = data.notes ?? {};
+    hidden = data.hidden ?? [];
   } catch {}
   // The bibliography travels with the page: cite() and the `b` window read it offline.
   const { entries, cited, file, project } = bibliography();
@@ -73,6 +76,7 @@ export async function exportHtml({ slides, onProgress = () => {} }) {
   flag.textContent = [
     `window.__DECK_EXPORT__ = ${safe({ slides, date: new Date().toISOString() })};`,
     `window.__DECK_NOTES__ = ${safe(notes)};`,
+    `window.__DECK_HIDDEN__ = ${safe(hidden)};`,
     `window.__DECK_BIB__ = ${safe({ file, project, cited, usage: {}, entries: entries.filter((e) => cited.includes(e.key)) })};`,
   ].join("\n");
   page.head.prepend(flag);
