@@ -245,9 +245,26 @@ body {
   line-height: 1.35;
 }
 
-/* Hanging indent, as in a paper's reference list. */
+/* Each entry starts with a small paper icon in the left gutter, so entries read apart. */
 .references li {
+  position: relative;
   margin-bottom: 22px;
-  padding-left: 48px;
-  text-indent: -48px;
+  padding-left: 1.6em;
+}
+
+.references li::before {
+  content: "";
+  position: absolute;
+  left: 0.15em;
+  top: 0.2em;
+  width: 0.85em;
+  height: 1.05em;
+  background: var(--blue);
+  -webkit-mask: var(--paper-icon) center / contain no-repeat;
+  mask: var(--paper-icon) center / contain no-repeat;
+}
+
+.references {
+  /* Sheet with a folded corner and three text lines, drawn as a mask so that it takes the theme colour. */
+  --paper-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='M2 1h11l5 5v17H2z M13 1v5h5'/%3E%3Cpath stroke='black' stroke-width='2' d='M5.5 11h9M5.5 15h9M5.5 19h6'/%3E%3C/svg%3E");
 }

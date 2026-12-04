@@ -61,6 +61,11 @@ SlideDeck/
   Lier les idées par des transitions fluides (« et », « puis », « tandis que », « ce qui »,
   « avec », une virgule) ou couper en deux phrases. Cela vaut pour les textes des slides,
   l'interface, les README, les commentaires et les docstrings.
+- **Éviter aussi les deux-points au milieu d'une phrase**, surtout sur les slides (titres,
+  cartes, légendes). Écrire une phrase complète et naturelle plutôt qu'une étiquette suivie
+  d'une liste. « 3-WL les distingue : PPGN, G2N2 » devient « Des modèles 3-WL comme PPGN et
+  G2N2 les distinguent », et « Un jeu de données : la plupart des graphes… » devient « Dans un
+  jeu de données, la plupart des graphes… ».
 
 ## 3. Contrat d'une slide
 
