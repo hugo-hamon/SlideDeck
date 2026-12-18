@@ -14,7 +14,8 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 import pytest
 from playwright.sync_api import Browser, ConsoleMessage, Page, Playwright, sync_playwright
@@ -60,6 +61,30 @@ class Sandbox:
         """Creates a presentation from the template (tools/new.py) and returns its folder."""
         self.tool("new", path, "--title", title, "--theme", theme, "--author", "Test")
         return self.root / path
+
+    def post(self, path: str, data: object) -> tuple[int, Any]:
+        """POSTs JSON to the server and returns (status, decoded answer or {})."""
+        request = Request(
+            self.url + path.lstrip("/"),
+            data=json.dumps(data).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=30) as response:
+                body = response.read()
+                return response.status, json.loads(body) if body else {}
+        except HTTPError as error:
+            body = error.read()
+            try:
+                return error.code, json.loads(body)
+            except ValueError:
+                return error.code, {}
+
+    def meta(self, path: str) -> dict:
+        """meta.json of a presentation ({} when it has none)."""
+        file = self.root / path / "meta.json"
+        return json.loads(file.read_text()) if file.exists() else {}
 
     def get_json(self, path: str) -> Any:  # noqa: ANN401
         with urlopen(self.url + path.lstrip("/"), timeout=10) as response:

@@ -105,12 +105,18 @@ def test_editor_saves_a_moved_element(page: Page, sandbox: Sandbox) -> None:
     page.mouse.down()
     page.mouse.move(x + 60, y + 40, steps=8)
     page.mouse.up()
+    # The server may still be writing the file: wait for a complete, changed scene.
+    saved = None
     for _ in range(50):
-        if scene.read_text() != before:
+        text = scene.read_text()
+        try:
+            saved = json.loads(text)["elements"][0] if text != before else None
+        except ValueError:
+            saved = None
+        if saved:
             break
         page.wait_for_timeout(100)
-    assert scene.read_text() != before, "the editor did not save the moved rectangle"
-    saved = json.loads(scene.read_text())["elements"][0]
+    assert saved, "the editor did not save the moved rectangle"
     assert saved["id"] == "r" and saved["x"] > 400 and saved["y"] > 300, saved
     page.errors.check()
 

@@ -8,7 +8,7 @@ it out of `main`, so that users who clone `main` get the tool without the test s
 ```bash
 .venv/bin/pip install -r tests/requirements.txt
 .venv/bin/python -m playwright install chromium firefox
-.venv/bin/python -m pytest tests            # about a minute
+.venv/bin/python -m pytest tests            # a little over a minute
 .venv/bin/python -m pytest tests -k export  # a single topic
 ```
 
@@ -22,6 +22,8 @@ serves GSAP, KaTeX and the fonts.
 | `test_export.py` | The HTML export, made through the options window, then **opened from disk in Chromium and Firefox with the network cut**. Every step must play, with citations, scene images and formulas, and the file must not load anything next to it. |
 | `test_deck.py` | Home page, every step of the example inside the frame, direct links and keys, a new presentation in each of the twelve templates, the editor (open, drag a shape, saved scene), overview, options, presenter window, PDF pages. |
 | `test_server.py` | The endpoints of `tools/serve.py` used by the home page and the editor, including the refusal of bad names and paths. |
+| `test_folders_server.py` | Library folders on the server. Moves, nested and empty folders, renaming and deleting with their content, refused names, and no file ever moving on the disk. |
+| `test_folders_ui.py` | Folders on the home page. Drag and drop onto the side bar, a tile, the folder path or the folder header, then undo. Also "Move to…" with a new folder, multiple selection, recursive search, tags combined within a folder, the folder menu, a new presentation filed in the open folder, and the side bar staying in view. |
 | `test_tools.py` | `ruff`, `new.py`, `bib.py`, `capture.py`, `gif.py` and `review.py`. |
 
 Each browser test also fails on any error in the console or uncaught exception.
