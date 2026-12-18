@@ -34,13 +34,14 @@ SlideDeck/
 ├── examples/<nom>/        # exemple livré avec le dépôt (même structure, sans année)
 └── presentations/        # ignoré par Git (dépôt privé à part)
     ├── references.bib    # bibliographie BibTeX commune à toutes les présentations
+    ├── folders.json      # dossiers de la page d'accueil (virtuels, les fichiers ne bougent pas)
     └── <année>/<nom_en_snake_case>/
         ├── index.html        # page, thème, polices, puis startDeck()
         ├── slides.json       # ordre des slides et pied de page
         ├── pages/*.js        # une slide par fichier (code)
         ├── pages/*.json      # ou une slide décrite en données (scène)
         ├── assets/           # images, données (si nécessaire)
-        ├── meta.json         # tags, archive, favori, description, date, lieu (page d'accueil)
+        ├── meta.json         # dossier, tags, archive, favori, description, date, lieu (accueil)
         ├── notes.json        # notes de l'orateur (vue présentateur), clé « nomDeSlide#rang »
         └── README.md         # intention, public, commandes
 ```
