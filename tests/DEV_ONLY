@@ -1,0 +1,4 @@
+# Paths kept on the dev branch only: tests/release.sh removes them from every release
+# merged into main, and the pre-push hook refuses a main that still contains one of them.
+tests
+.github/workflows/tests.yml

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Installed by tests/release.sh. Guards main: it is only pushed by tests/release.sh (which
+# runs the tests first), and never with a dev-only path such as tests/.
+# Bypass in an emergency with: git push --no-verify
+set -euo pipefail
+
+LIST=$(git rev-parse --git-path slidedeck-dev-only)
+mapfile -t DEV_ONLY < <([[ -f $LIST ]] && grep -v '^\s*\(#\|$\)' "$LIST" || printf '%s\n' tests)
+
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  [[ $remote_ref == refs/heads/main ]] || continue
+  [[ $local_sha =~ ^0+$ ]] && continue
+  if [[ ${SLIDEDECK_RELEASE:-} != 1 ]]; then
+    echo "pre-push: main is released with tests/release.sh, from dev (tests first)." >&2
+    exit 1
+  fi
+  for path in "${DEV_ONLY[@]}"; do
+    if [[ -n $(git ls-tree "$local_sha" -- "$path") ]]; then
+      echo "pre-push: main contains the dev-only path '$path', push refused." >&2
+      exit 1
+    fi
+  done
+done
